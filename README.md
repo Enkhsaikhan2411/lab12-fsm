@@ -19,6 +19,7 @@ OS name: "windows 11", version: "10.0", arch: "amd64", family: "windows"
 ```
 
 ## A. FSM диаграм
+
 ```mermaid
 stateDiagram-v2
     [*] --> IDLE : new GumballMachine(n) [n > 0]
@@ -39,4 +40,37 @@ stateDiagram-v2
     SOLD_OUT --> SOLD_OUT : ejectCoin (false)
     SOLD_OUT --> SOLD_OUT : turnCrank (false)
     SOLD_OUT --> IDLE : refill(n > 0) / gumballs += n (true)
+
 ```
+refill(n <= 0) нь төлөв, бохь аль алиныг нь өөрчлөхгүй (false буцаана).
+
+
+## B. Шилжилтийн хүснэгт ба тестүүд
+
+| № | Эх төлөв | Event | Guard | Очих төлөв | Тестийн нэр |
+|---|----------|-------|-------|------------|-------------|
+| 0a | [*] | new GumballMachine(n) | n > 0 | IDLE | init_positiveGumballs_IDLE |
+| 0b | [*] | new GumballMachine(n) | n == 0 | SOLD_OUT | init_zeroGumballs_SOLD_OUT |
+| 1 | IDLE | insertCoin | | READY | idle_insertCoin_toReady |
+| 2 | IDLE | ejectCoin | | IDLE | idle_ejectCoin_ignored |
+| 3 | IDLE | turnCrank | | IDLE | idle_turnCrank_ignored |
+| 4 | IDLE | refill(n) | n > 0 | IDLE | idle_refill_staysIdle |
+| 5 | READY | insertCoin | | READY | ready_insertCoin_ignored |
+| 6 | READY | ejectCoin | | IDLE | ready_ejectCoin_toIdle |
+| 7 | READY | turnCrank | gumballs > 1 | IDLE | ready_turnCrank_manyLeft_toIdle |
+| 8 | READY | turnCrank | gumballs == 1 | SOLD_OUT | ready_turnCrank_lastOne_toSoldOut |
+| 9 | READY | refill(n) | n > 0 | READY | ready_refill_staysReady |
+| 10 | SOLD_OUT | insertCoin | | SOLD_OUT | soldOut_insertCoin_ignored |
+| 11 | SOLD_OUT | ejectCoin | | SOLD_OUT | soldOut_ejectCoin_ignored |
+| 12 | SOLD_OUT | turnCrank | | SOLD_OUT | soldOut_turnCrank_ignored |
+| 13 | SOLD_OUT | refill(n) | n > 0 | IDLE | soldOut_refill_toIdle |
+
+refill(n <= 0) нь шилжилтийн хүснэгтэд тусдаа мөр биш, тест бичээгүй.
+
+Ажиллуулалт (`results/mvn-test-B.txt`): `Tests run: 15, Failures: 1, Errors: 0, Skipped: 0`.
+
+Унасан тест: `ready_turnCrank_lastOne_toSoldOut`, `GumballMachineTest.java:99`, `assertFalse(m.hasCoin())` нь `expected: <false> but was: <true>` гэж унасан. Энэ нь Хэсэг C-ийн checker-ээр дахин шалгагдана. Кодыг D хэсэг хүртэл засаагүй.
+
+### Энэ юу батлав, юу батлаж чадсангүй
+
+Шилжилт бүр нэг удаа туршигдаж, ихэнх шилжилтэд төлөв, буцаах утга, бохьны тоо зөв байгааг баталсан. Нэг тест hasCoin assert дээр унасан нь тухайн assert-ийг бичсэн учраас алдаа баригдсан гэсэн үг. Харин тест бүр ганц богино дараалал шалгадаг тул олон event дараалан дуудахад гарах алдааг, мөн I1-I3 инвариантуудыг бүх дараалал дээр шалгаж чадахгүй. Тест нь зөвхөн миний бичсэн assert-ээр хязгаарлагддаг тул тэр assert байхгүй бол алдаа ил гарахгүй байж магадгүй.
