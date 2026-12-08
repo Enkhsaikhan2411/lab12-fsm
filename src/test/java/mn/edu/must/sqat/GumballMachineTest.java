@@ -141,4 +141,11 @@ class GumballMachineTest {
         assertEquals(2, m.getGumballs());
         assertFalse(m.hasCoin());
     }
+        @Test
+    void regression_insertCoin_turnCrank_lastGumball_keepsInvariantI3() {
+        GumballMachine m = new GumballMachine(1);
+        m.insertCoin();
+        m.turnCrank();
+        assertEquals(m.getState() == GumballMachine.State.READY, m.hasCoin());
+    }
 }
